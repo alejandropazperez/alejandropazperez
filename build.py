@@ -37,6 +37,7 @@ STACK = ["Go", "C++", "Swift", "TypeScript",
          "React", "Flutter", "React Native", "PostgreSQL",
          "TimescaleDB", "NATS", "MQTT", "LoRaWAN",
          "BLE", "ESP32", "Raspberry Pi", "Docker"]
+WEEKDAYS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
 MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
 BASE_CSS = f"""
@@ -223,7 +224,19 @@ def contrib_window(t, weeks, total):
         f'<text class="m" x="{inner_x}" y="{y0 + row * pitch + 8.5:.1f}" font-size="10" fill="{t["muted"]}">{name}</text>'
         for row, name in ((1, "lun"), (3, "mié"), (5, "vie")))
     rule = y0 + 7 * pitch + 10
-    ly = rule + 21
+    # Last seven days, one figure per day: a README image cannot show a hover.
+    start = inner_x + 136
+    step = (inner_r - start) / 7
+    week = f'<text class="m" x="{inner_x}" y="{rule + 30:.1f}" font-size="11.5" fill="{t["muted"]}">últimos 7 días</text>'
+    for i, d in enumerate(days[-7:]):
+        x = start + i * step
+        day = datetime.date.fromisoformat(d["date"])
+        week += (
+            f'<text class="m" x="{x:.1f}" y="{rule + 21:.1f}" font-size="10" fill="{t["muted"]}">{WEEKDAYS[d["weekday"]]} {day.day}</text>'
+            + cell(x, rule + 29, level(d["contributionCount"]))
+            + f'<text class="m" x="{x + 17:.1f}" y="{rule + 38.5:.1f}" font-size="12" font-weight="600" fill="{t["fg"]}">{d["contributionCount"]}</text>')
+    rule2 = rule + 52
+    ly = rule2 + 21
     legend_x = inner_r - 26 - 5 * pitch
     legend = (f'<text class="m" x="{legend_x - 6:.1f}" y="{ly}" font-size="10" text-anchor="end" fill="{t["muted"]}">menos</text>'
               + "".join(cell(legend_x + i * pitch, ly - 9, i) for i in range(5))
@@ -235,6 +248,8 @@ def contrib_window(t, weeks, total):
     panel_h = round(ly + 14 - (top + FRAME_HEAD))
     inner = (f'{weekdays}{"".join(labels)}'
              f'<line x1="{PANEL_X + 1}" y1="{rule:.1f}" x2="{PANEL_X + PANEL_W - 1}" y2="{rule:.1f}" stroke="{t["border"]}"/>'
+             f'{week}'
+             f'<line x1="{PANEL_X + 1}" y1="{rule2:.1f}" x2="{PANEL_X + PANEL_W - 1}" y2="{rule2:.1f}" stroke="{t["border"]}"/>'
              f'{stats}{legend}')
     bottom = top + FRAME_HEAD + panel_h + FRAME_PAD
     body = f"""
@@ -245,7 +260,9 @@ def contrib_window(t, weeks, total):
 """
     return window(t, bottom + 58, "alejandro@github: ~/contribuciones",
                   f"Terminal. {thousands(total)} contribuciones en el último año, {len(counts)} días activos, "
-                  f"racha más larga de {best} días.", "", body)
+                  f"racha más larga de {best} días. Últimos 7 días: "
+                  + ", ".join(f"{WEEKDAYS[d['weekday']]} {int(d['date'][-2:])}: {d['contributionCount']}" for d in days[-7:])
+                  + ".", "", body)
 
 
 README = """<picture>
